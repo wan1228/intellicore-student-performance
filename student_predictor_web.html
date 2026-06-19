@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Predictor — IntelliCore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2A41; --ink-2:#2A3C57;
+    --paper:#EAEDF3; --surface:#FFFFFF;
+    --muted:#5A6473; --line:#D8DDE6;
+    --pass:#2E9E6B; --pass-soft:#E4F3EB;
+    --risk:#D9544A; --risk-soft:#FBE8E6;
+    --gold:#C9A227;
+    --shadow:0 1px 2px rgba(27,42,65,.06),0 8px 28px rgba(27,42,65,.08);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif; line-height:1.5;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* ---------- header ---------- */
+  header{background:var(--ink);color:#fff;border-bottom:3px solid var(--gold)}
+  .head-inner{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;padding:26px 0 24px}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--gold);margin:0 0 6px;width:100%}
+  h1{font-family:"Fraunces",serif;font-weight:800;font-size:clamp(28px,4.4vw,42px);
+    line-height:1.05;margin:0;letter-spacing:-.01em}
+  .head-sub{font-family:"IBM Plex Mono",monospace;font-size:13px;color:#A9B4C6;
+    width:100%;margin-top:10px}
+
+  /* ---------- layout ---------- */
+  main{padding:36px 0 60px}
+  .tool{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;align-items:start}
+  @media(max-width:860px){.tool{grid-template-columns:1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    box-shadow:var(--shadow)}
+  .card-h{padding:18px 22px 0}
+  .card-h h2{font-family:"Fraunces",serif;font-weight:600;font-size:20px;margin:0}
+  .card-h p{color:var(--muted);font-size:13.5px;margin:4px 0 0}
+  .card-b{padding:18px 22px 22px}
+
+  /* ---------- inputs ---------- */
+  .field{padding:13px 0;border-top:1px solid var(--line)}
+  .field:first-child{border-top:0}
+  .field-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  label{font-weight:500;font-size:14px}
+  .val{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink-2);
+    background:#F1F4F9;border:1px solid var(--line);border-radius:6px;padding:1px 8px;white-space:nowrap}
+  input[type=range]{width:100%;margin:11px 0 0;accent-color:var(--ink);height:4px}
+  .scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);
+    font-family:"IBM Plex Mono",monospace;margin-top:5px}
+
+  .toggles{display:grid;grid-template-columns:1fr;gap:0}
+  .toggle{display:flex;align-items:center;justify-content:space-between;
+    padding:12px 0;border-top:1px solid var(--line)}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .track{position:absolute;inset:0;background:#C7CEDA;border-radius:20px;transition:background .18s}
+  .thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;
+    border-radius:50%;transition:transform .18s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .switch input:checked+.track{background:var(--ink)}
+  .switch input:checked+.track .thumb{transform:translateX(20px)}
+  .switch input:focus-visible+.track{outline:2px solid var(--gold);outline-offset:2px}
+
+  /* ---------- result ---------- */
+  .verdict{display:flex;align-items:center;gap:14px;padding:20px 22px;border-radius:10px 10px 0 0;
+    transition:background .25s}
+  .verdict.pass{background:var(--pass-soft)}
+  .verdict.risk{background:var(--risk-soft)}
+  .badge{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+  .verdict.pass .badge{background:var(--pass)}
+  .verdict.risk .badge{background:var(--risk)}
+  .verdict-txt .small{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted)}
+  .verdict-txt .big{font-family:"Fraunces",serif;font-weight:700;font-size:24px;line-height:1.1}
+  .verdict.pass .big{color:var(--pass)} .verdict.risk .big{color:var(--risk)}
+
+  .meter-wrap{padding:20px 22px 6px}
+  .meter-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .meter-top .lab{font-size:13px;color:var(--muted)}
+  .meter-top .pct{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:20px}
+  .meter{position:relative;height:14px;border-radius:8px;overflow:hidden;
+    background:linear-gradient(90deg,var(--risk) 0%,#E8C24B 50%,var(--pass) 100%)}
+  .meter::after{content:"";position:absolute;inset:0;background:#fff}
+  .meter .fill{position:absolute;inset:0;z-index:2;
+    background:linear-gradient(90deg,var(--risk) 0%,#E8C24B 50%,var(--pass) 100%);
+    clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+  .meter .mark{position:absolute;top:-4px;width:2px;height:22px;background:var(--ink);
+    left:50%;z-index:3;transition:left .25s}
+  .meter-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);
+    font-family:"IBM Plex Mono",monospace;margin-top:6px}
+
+  .contrib{padding:8px 22px 22px}
+  .contrib h3{font-family:"Fraunces",serif;font-weight:600;font-size:16px;margin:14px 0 4px}
+  .contrib .note{font-size:12.5px;color:var(--muted);margin:0 0 14px}
+  .bar-row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px;margin:7px 0;
+    font-size:12.5px}
+  .bar-row .name{text-align:right;color:var(--ink-2)}
+  .bar-track{position:relative;height:18px;background:#F1F4F9;border-radius:5px}
+  .bar-track .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#C7CEDA}
+  .bar-fill{position:absolute;top:2px;bottom:2px;border-radius:3px;transition:width .25s,left .25s}
+
+  /* ---------- comparison ---------- */
+  .section-h{margin:54px 0 18px}
+  .section-h .eyebrow{color:var(--gold);width:auto}
+  .section-h h2{font-family:"Fraunces",serif;font-weight:700;font-size:clamp(22px,3vw,30px);margin:6px 0 0}
+  .section-h p{color:var(--muted);max-width:62ch;margin:8px 0 0}
+  .cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:760px){.cmp{grid-template-columns:1fr}}
+  .mcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    box-shadow:var(--shadow);padding:20px}
+  .mcard.lead{border:1.5px solid var(--gold)}
+  .mcard .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--gold);height:14px}
+  .mcard h3{font-family:"Fraunces",serif;font-weight:600;font-size:19px;margin:6px 0 16px}
+  .metric{margin:12px 0}
+  .metric .ml{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  .metric .mv{font-family:"IBM Plex Mono",monospace;color:var(--ink);font-weight:500}
+  .mtrack{height:9px;background:#F1F4F9;border-radius:5px;overflow:hidden}
+  .mtrack span{display:block;height:100%;border-radius:5px}
+  .mtrack .acc{background:var(--ink)} .mtrack .rec{background:var(--gold)}
+
+  /* ---------- about + note ---------- */
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:22px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .about p{color:var(--ink-2);font-size:14.5px;margin:0 0 12px}
+  .about strong{color:var(--ink)}
+  .disclaimer{background:#FFF8E8;border:1px solid #EBD9A3;border-radius:10px;padding:18px 20px}
+  .disclaimer h3{font-family:"Fraunces",serif;font-size:16px;margin:0 0 6px;color:#8A6D12}
+  .disclaimer p{font-size:13px;color:#6E5A1E;margin:0}
+
+  footer{border-top:1px solid var(--line);margin-top:48px;padding:22px 0 40px;
+    font-size:12.5px;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap head-inner">
+    <p class="eyebrow">SECJ3563 Computer Intelligence · Group 8 (IntelliCore)</p>
+    <h1>Student Performance Predictor</h1>
+    <p class="head-sub">An early-warning tool — predicts pass / at-risk from a student profile, and shows what drives the result.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tool">
+    <!-- INPUT -->
+    <section class="card" aria-label="Student profile inputs">
+      <div class="card-h">
+        <h2>Student profile</h2>
+        <p>Adjust the details — the prediction updates instantly.</p>
+      </div>
+      <div class="card-b" id="form"></div>
+    </section>
+
+    <!-- RESULT -->
+    <section class="card" aria-live="polite" aria-label="Prediction result">
+      <div class="verdict" id="verdict">
+        <div class="badge" id="badge"></div>
+        <div class="verdict-txt">
+          <div class="small">Prediction</div>
+          <div class="big" id="verdictText">—</div>
+        </div>
+      </div>
+      <div class="meter-wrap">
+        <div class="meter-top">
+          <span class="lab">Probability of passing</span>
+          <span class="pct" id="pct">—</span>
+        </div>
+        <div class="meter"><div class="fill" id="fill"></div><div class="mark" id="mark"></div></div>
+        <div class="meter-foot"><span>At risk</span><span>Likely to pass</span></div>
+      </div>
+      <div class="contrib">
+        <h3>What's driving this prediction</h3>
+        <p class="note">Green factors push toward passing, red toward at-risk. Longer bar = stronger effect.</p>
+        <div id="bars"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- COMPARISON -->
+  <div class="section-h">
+    <span class="eyebrow" style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase">Results</span>
+    <h2>How the three models compare</h2>
+    <p>From 5-fold cross-validation on the early-warning setting (without earlier grades). The neural network is most accurate, but the simpler logistic regression catches more at-risk students — so it powers the tool above.</p>
+  </div>
+  <div class="cmp" id="cmp"></div>
+
+  <!-- ABOUT + DISCLAIMER -->
+  <div class="grid2">
+    <div class="card about">
+      <div class="card-b">
+        <p><strong>The dataset.</strong> 649 students from the UCI Student Performance dataset, each described by background factors such as study time, absences, parental education, and lifestyle. The goal is to predict whether a student passes (final grade ≥ 10) or is at risk of failing.</p>
+        <p><strong>The model behind this tool.</strong> A logistic regression trained on 13 interpretable factors, without using any earlier exam grades — so it works as an <em>early</em> warning, before those grades exist.</p>
+        <p><strong>Why this matters.</strong> Spotting at-risk students early lets teachers step in sooner. That is why the tool is tuned to catch failing students, even at the cost of a little overall accuracy.</p>
+      </div>
+    </div>
+    <div class="disclaimer">
+      <h3>A note on use</h3>
+      <p>This is a course demonstration. The model is roughly 68% accurate and is meant to illustrate how computer intelligence can support educators — not to make real decisions about any individual student.</p>
+    </div>
+  </div>
+
+  <footer class="wrap" style="padding-left:0;padding-right:0">
+    IntelliCore · Eiklilmyniza Nash · Nur Diyana · Daneswaary · Iman Farisya · Wan Aishah
+  </footer>
+</main>
+
+<script>
+// ---- trained model (logistic regression, early-warning) ----
+const MODEL = {
+  features:["failures","studytime","absences","Medu","Fedu","goout","Dalc","Walc","health","age","higher","schoolsup","internet"],
+  mean:[0.22928709055876687,1.9402697495183043,3.601156069364162,2.5028901734104045,2.2928709055876686,3.1734104046242773,1.4932562620423893,2.277456647398844,3.5394990366088632,16.736030828516377,0.8978805394990366,0.11368015414258188,0.7572254335260116],
+  std:[0.6140845846596265,0.838785664868994,4.576988455995554,1.1376764211279626,1.111755041523074,1.1830474540700073,0.9183700029226293,1.2962419690552396,1.4445034147153497,1.24528878923985,0.30280534388936275,0.31742239476240836,0.428759928570004],
+  coef:[-0.8863946561594847,0.2777722513969313,-0.18129525364927027,0.4286399876706239,0.12356209422687105,-0.06363916119965736,-0.27004384220836825,-0.15488284347992462,0.10212573139554343,0.20120316049059506,0.5062849798753076,0.12309469103189931,0.08518802079053452],
+  intercept:0.5567352410153588
+};
+
+// ---- friendly UI config per feature ----
+const SLIDERS=[
+  {k:"failures",label:"Past class failures",min:0,max:4,step:1,def:0,fmt:v=>v},
+  {k:"studytime",label:"Weekly study time",min:1,max:4,step:1,def:2,
+    fmt:v=>({1:"< 2 h",2:"2–5 h",3:"5–10 h",4:"> 10 h"}[v]),lo:"less",hi:"more"},
+  {k:"absences",label:"School absences",min:0,max:32,step:1,def:4,fmt:v=>v+" days"},
+  {k:"Medu",label:"Mother's education",min:0,max:4,step:1,def:3,
+    fmt:v=>({0:"none",1:"primary",2:"grade 5–9",3:"secondary",4:"higher"}[v])},
+  {k:"Fedu",label:"Father's education",min:0,max:4,step:1,def:2,
+    fmt:v=>({0:"none",1:"primary",2:"grade 5–9",3:"secondary",4:"higher"}[v])},
+  {k:"goout",label:"Going out with friends",min:1,max:5,step:1,def:3,fmt:v=>v,lo:"rarely",hi:"often"},
+  {k:"Dalc",label:"Weekday alcohol use",min:1,max:5,step:1,def:1,fmt:v=>v,lo:"low",hi:"high"},
+  {k:"Walc",label:"Weekend alcohol use",min:1,max:5,step:1,def:2,fmt:v=>v,lo:"low",hi:"high"},
+  {k:"health",label:"Current health",min:1,max:5,step:1,def:4,fmt:v=>v,lo:"poor",hi:"good"},
+  {k:"age",label:"Age",min:15,max:22,step:1,def:17,fmt:v=>v+" yrs"}
+];
+const TOGGLES=[
+  {k:"higher",label:"Wants higher education",def:1},
+  {k:"schoolsup",label:"Extra school support",def:0},
+  {k:"internet",label:"Internet access at home",def:1}
+];
+const NICE={failures:"Past failures",studytime:"Study time",absences:"Absences",Medu:"Mother edu.",
+  Fedu:"Father edu.",goout:"Going out",Dalc:"Weekday alcohol",Walc:"Weekend alcohol",
+  health:"Health",age:"Age",higher:"Wants higher ed",schoolsup:"School support",internet:"Internet"};
+
+const state={};
+SLIDERS.forEach(s=>state[s.k]=s.def);
+TOGGLES.forEach(t=>state[t.k]=t.def);
+
+// ---- build form ----
+const form=document.getElementById("form");
+SLIDERS.forEach(s=>{
+  const f=document.createElement("div");f.className="field";
+  f.innerHTML=`<div class="field-top"><label for="i_${s.k}">${s.label}</label>
+    <span class="val" id="v_${s.k}"></span></div>
+    <input type="range" id="i_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.def}">
+    ${s.lo?`<div class="scale"><span>${s.lo}</span><span>${s.hi}</span></div>`:""}`;
+  form.appendChild(f);
+  const inp=f.querySelector("input");
+  inp.addEventListener("input",()=>{state[s.k]=+inp.value;document.getElementById("v_"+s.k).textContent=s.fmt(+inp.value);update();});
+});
+const tgWrap=document.createElement("div");tgWrap.className="toggles";
+TOGGLES.forEach(t=>{
+  const row=document.createElement("div");row.className="toggle";
+  row.innerHTML=`<label for="i_${t.k}">${t.label}</label>
+    <span class="switch"><input type="checkbox" id="i_${t.k}" ${t.def?"checked":""}>
+    <span class="track"><span class="thumb"></span></span></span>`;
+  tgWrap.appendChild(row);
+  row.querySelector("input").addEventListener("change",e=>{state[t.k]=e.target.checked?1:0;update();});
+});
+form.appendChild(tgWrap);
+
+const sigmoid=z=>1/(1+Math.exp(-z));
+
+function update(){
+  // contributions
+  let logit=MODEL.intercept;const contribs=[];
+  MODEL.features.forEach((k,i)=>{
+    const z=(state[k]-MODEL.mean[i])/MODEL.std[i];
+    const c=MODEL.coef[i]*z;
+    logit+=c;contribs.push({k,c});
+  });
+  const p=sigmoid(logit);const pct=Math.round(p*100);
+  const pass=p>=0.5;
+
+  // verdict
+  const v=document.getElementById("verdict");
+  v.className="verdict "+(pass?"pass":"risk");
+  document.getElementById("verdictText").textContent=pass?"Likely to Pass":"At Risk";
+  document.getElementById("badge").innerHTML=pass
+    ?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+    :'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
+
+  document.getElementById("pct").textContent=pct+"%";
+  document.getElementById("fill").style.setProperty("--p",pct+"%");
+  document.getElementById("mark").style.left=pct+"%";
+
+  // contribution bars: top by magnitude
+  const top=[...contribs].sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)).slice(0,7);
+  const maxAbs=Math.max(...top.map(t=>Math.abs(t.c)),0.001);
+  const bars=document.getElementById("bars");bars.innerHTML="";
+  top.forEach(t=>{
+    const w=Math.abs(t.c)/maxAbs*50; // % of half-width
+    const pos=t.c>=0;
+    const row=document.createElement("div");row.className="bar-row";
+    row.innerHTML=`<div class="name">${NICE[t.k]}</div>
+      <div class="bar-track"><div class="mid"></div>
+        <div class="bar-fill" style="${pos?`left:50%;width:${w}%;background:var(--pass)`:`left:${50-w}%;width:${w}%;background:var(--risk)`}"></div>
+      </div>`;
+    bars.appendChild(row);
+  });
+}
+
+// init slider value labels
+SLIDERS.forEach(s=>document.getElementById("v_"+s.k).textContent=s.fmt(s.def));
+update();
+
+// ---- comparison cards (5-fold CV, Experiment B) ----
+const MODELS=[
+  {name:"ANN",tag:"",acc:84.7,rec:47,lead:false},
+  {name:"Logistic Regression",tag:"Used in this tool",acc:76.3,rec:67,lead:true},
+  {name:"SVM",tag:"",acc:84.3,rec:56,lead:false}
+];
+const cmp=document.getElementById("cmp");
+MODELS.forEach(m=>{
+  const c=document.createElement("div");c.className="mcard"+(m.lead?" lead":"");
+  c.innerHTML=`<div class="tag">${m.tag}</div><h3>${m.name}</h3>
+    <div class="metric"><div class="ml"><span>Accuracy</span><span class="mv">${m.acc}%</span></div>
+      <div class="mtrack"><span class="acc" style="width:${m.acc}%"></span></div></div>
+    <div class="metric"><div class="ml"><span>Fail recall (at-risk caught)</span><span class="mv">${m.rec}%</span></div>
+      <div class="mtrack"><span class="rec" style="width:${m.rec}%"></span></div></div>`;
+  cmp.appendChild(c);
+});
+</script>
+</body>
+</html>
